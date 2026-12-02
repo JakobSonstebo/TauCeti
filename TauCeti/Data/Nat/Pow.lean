@@ -17,8 +17,12 @@ exponent `k`, because `b ^ 0 = 1`. Moreover, any natural number `n` that is not 
 a prime divisor distinct from `b`; for a prime `p`, this makes the powers of `p` exactly the
 natural numbers with no prime divisor other than `p`.
 
-For positive bases `b < a` and `n ≥ 3`, we also bound differences of powers below by
-`(a + b) * a ^ (n - 2)`.
+A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factors as
+`q ^ i * (q ^ (n - i) - 1)`. For positive bases `b < a` and `n ≥ 3`, we also bound differences
+`a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
+`p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`. Sums of numbers
+below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n` give
+`a + b + 1 < 2 ^ (max m n + 1)`.
 
 ## Main results
 
@@ -30,7 +34,13 @@ For positive bases `b < a` and `n ≥ 3`, we also bound differences of powers be
   `q ≠ b`.
 * `Nat.Prime.forall_prime_ne_not_dvd_iff_exists_pow_eq`: for a prime `p`, a natural number has no
   prime divisor distinct from `p` if and only if it is a power of `p`.
+* `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one`: `q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1)` for
+  `i ≤ n`.
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
+* `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
+  `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
+* `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
+  `b < 2 ^ n`.
 -/
 
 public section
@@ -65,6 +75,12 @@ theorem Prime.forall_prime_ne_not_dvd_iff_exists_pow_eq {p k : ℕ} (hp : p.Prim
   obtain ⟨q, hq, hqk, hqp⟩ := exists_prime_dvd_ne_of_forall_ne_pow fun n h ↦ hpow n h.symm
   exact hno q hq hqp hqk
 
+/-- For `i ≤ n`, the difference `q ^ n - q ^ i` of two powers of `q` is `q ^ i` times the
+decremented power `q ^ (n - i) - 1`. -/
+theorem pow_sub_pow_eq_pow_mul_pow_sub_one {q i n : ℕ} (hi : i ≤ n) :
+    q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1) := by
+  rw [← pow_sub_mul_pow q hi, Nat.mul_sub, Nat.mul_one, mul_comm (q ^ (n - i))]
+
 /-- For positive bases `b < a` and `n ≥ 3`, `a ^ n - b ^ n` strictly exceeds
 `(a + b) * a ^ (n - 2) = a ^ (n - 1) + b * a ^ (n - 2)`. -/
 theorem add_mul_pow_sub_two_lt_pow_sub_pow {a b n : ℕ} (hb : 0 < b) (hba : b < a)
@@ -83,6 +99,35 @@ theorem add_mul_pow_sub_two_lt_pow_sub_pow {a b n : ℕ} (hb : 0 < b) (hba : b <
   have hfactor : (a ^ 2 - b ^ 2) * a ^ (n - 2) + a ^ (n - 2) * b ^ 2 = a ^ n := by
     rw [mul_comm (a ^ (n - 2)) (b ^ 2), ← add_mul,
       Nat.sub_add_cancel (Nat.pow_le_pow_left hba.le 2), ha, mul_comm]
+  omega
+
+/-- If `1 < p` and either `D < e` or `D < j`, then `D < (p ^ e + 1) * p ^ j`. -/
+theorem lt_add_one_mul_pow_of_lt {p D e j : ℕ} (hp : 1 < p) (h : D < e ∨ D < j) :
+    D < (p ^ e + 1) * p ^ j := by
+  rcases h with he | hj
+  · exact lt_of_lt_of_le (he.trans ((Nat.lt_pow_self hp).trans (Nat.lt_succ_self _)))
+      (Nat.le_mul_of_pos_right _ (Nat.pow_pos (zero_lt_one.trans hp)))
+  · exact lt_of_lt_of_le (hj.trans (Nat.lt_pow_self hp))
+      (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+
+/-- **Exponential growth rates are compared by their exponents**: if
+`p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where `1 < p`, then `a ≤ b`. -/
+theorem le_of_forall_pow_mul_le_mul_pow {p a b C : ℕ} (hp : 1 < p)
+    (h : ∀ k, p ^ (a * k) ≤ C * p ^ (b * k)) : a ≤ b := by
+  by_contra hab
+  have hlt : C * p ^ (b * C) < p ^ (a * C) :=
+    calc C * p ^ (b * C) < p ^ C * p ^ (b * C) :=
+          Nat.mul_lt_mul_of_pos_right (Nat.lt_pow_self hp) (Nat.pow_pos (by omega))
+      _ = p ^ ((b + 1) * C) := by rw [← pow_add, add_mul, one_mul, add_comm]
+      _ ≤ p ^ (a * C) := Nat.pow_le_pow_right (by omega) (Nat.mul_le_mul_right _ (by omega))
+  exact (h C).not_gt hlt
+
+/-- If `a < 2 ^ m` and `b < 2 ^ n`, then `a + b + 1 < 2 ^ (max m n + 1)`. -/
+theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb : b < 2 ^ n) :
+    a + b + 1 < 2 ^ (max m n + 1) := by
+  have := Nat.pow_le_pow_right Nat.two_pos (le_max_left m n)
+  have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
+  rw [pow_succ]
   omega
 
 end Nat

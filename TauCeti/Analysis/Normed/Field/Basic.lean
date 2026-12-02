@@ -27,8 +27,9 @@ strictly inside any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_I
 If instead the norms accumulate at `1`, then for `r < 1` and any `n` some `ϖ` with `‖ϖ‖ < 1` has
 `r < ‖ϖ‖ ^ n`: `NormedField.exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt`.
 
-The same roots solve norm equations: over an algebraically closed normed field, for a multiset `s`
-containing `0` and any `c`, some `d` has `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖`
+The same roots solve norm equations: over an algebraically closed normed field, every norm `‖c‖`
+is an `N`-th power `‖d‖ ^ N` for every `N > 0` (`NormedField.exists_norm_pow_eq_of_isAlgClosed`),
+and for a multiset `s` containing `0` and any `c`, some `d` has `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖`
 (`NormedField.exists_prod_map_max_norm_eq_of_isAlgClosed`). For a nonarchimedean norm the left
 side is the Gauss norm at radius `‖d‖` of the polynomial with roots `s`, so `‖d‖` is a radius at
 which that Gauss norm equals `‖c‖`.
@@ -140,6 +141,13 @@ theorem exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt
   calc ‖x‖ ^ n < (r⁻¹ ^ (n : ℝ)⁻¹) ^ n := pow_lt_pow_left₀ hxε hx0.le hn
     _ = r⁻¹ := Real.rpow_inv_natCast_pow (by positivity) hn
 
+/-- **Every norm is an `N`-th power of a norm over an algebraically closed field**: for every `c`
+and every `N > 0`, an `N`-th root `d` of `c` satisfies `‖d‖ ^ N = ‖c‖`. -/
+theorem exists_norm_pow_eq_of_isAlgClosed {𝕜 : Type*} [NormedField 𝕜] [IsAlgClosed 𝕜] (c : 𝕜)
+    {N : ℕ} (hN : 0 < N) : ∃ d : 𝕜, ‖d‖ ^ N = ‖c‖ := by
+  obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq c hN
+  exact ⟨d, by rw [← norm_pow, hd]⟩
+
 /-- **Solving `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖` over an algebraically closed field**: if `0 ∈ s`, then
 for every `c` some `d` satisfies this equation. For a nonarchimedean norm its left side is the
 Gauss norm at radius `‖d‖` of the polynomial `∏_{a ∈ s} (T - a)`, so `‖d‖` is a radius at which
@@ -218,5 +226,28 @@ theorem norm_sub_div_le_of_dist_div_le {𝕜 : Type*} [NormedField 𝕜] {F w c 
   rw [heq] at hmul
   calc ‖F - w / c‖ ≤ η / ‖c‖ * ‖w‖ := hmul
     _ = η * ‖w / c‖ := by rw [norm_div]; ring
+
+/-- A quotient perturbation bound. If the first denominator has norm at least one and the
+second numerator has norm at most that of its denominator, the quotient difference is
+bounded by the sum of the numerator and denominator differences. -/
+theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedField 𝕜]
+    {a b c d : 𝕜} (ha : 1 ≤ ‖a‖) (hd : ‖d‖ ≤ ‖c‖) :
+    ‖b / a - d / c‖ ≤ ‖b - d‖ + ‖a - c‖ := by
+  by_cases hc : c = 0
+  · subst c
+    have hd0 : d = 0 := by simpa using hd
+    subst d
+    simp only [zero_div, sub_zero, norm_div]
+    exact (div_le_self (norm_nonneg _) ha).trans (le_add_of_nonneg_right (norm_nonneg _))
+  have ha' := norm_pos_iff.mp (zero_lt_one.trans_le ha)
+  have he : b / a - d / c = ((b - d) - (d / c) * (a - c)) / a := by
+    field_simp
+    ring
+  rw [he, norm_div]
+  refine (div_le_self (norm_nonneg _) ha).trans
+    ((norm_sub_le (b - d) ((d / c) * (a - c))).trans ?_)
+  rw [norm_mul, norm_div]
+  exact add_le_add_right (mul_le_of_le_one_left (norm_nonneg (a - c))
+    ((div_le_one (norm_pos_iff.mpr hc)).mpr hd)) _
 
 end TauCeti

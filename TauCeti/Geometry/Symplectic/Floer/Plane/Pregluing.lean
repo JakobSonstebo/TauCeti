@@ -22,12 +22,13 @@ are `(log ‖w‖ / 2π, arg w / 2π)`, the real and imaginary parts of the end 
 `TauCeti.Floer.PSSPlane.endCoord` of the positive plane, and `φ` recovers the point from them
 (`TauCeti.Floer.PSSPlane.realChart_positive_endCoord`).
 
-From `s = 2` on, a PSS plane solving the Floer equation is a Floer half-cylinder `U = u ∘ φ` for
-the cylindrical datum `H(t) dt`
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_positive`),
-converging to a one-periodic orbit `x` as `s → ∞`. The boundary of the one-dimensional moduli
-spaces of PSS planes, such as those whose count is the unit of the pair-of-pants product, consists
-of planes broken at their end: a plane `u` together with a Floer cylinder `v`, read in the same
+From `s = 2` on, a PSS plane solving the Floer equation is a Floer half-cylinder `U = u ∘ φ`, for
+the cylindrical datum `H(t) dt` on the positive plane and `-H(-t) dt` on the negative plane
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift`).
+The pre-gluing error estimate assumes moreover that `U` converges exponentially in `C¹` to a
+one-periodic orbit `x` as `s → ∞`. The boundary of the one-dimensional moduli spaces of PSS
+planes, such as those whose count is the unit of the pair-of-pants product, consists of planes
+broken at their end: a plane `u` together with a Floer cylinder `v`, read in the same
 coordinates, whose loops converge to `x` as `s → -∞`. For the negative plane, whose end is an
 output, `(s, t) ↦ v(-s, -t)` is then a Floer cylinder for `H` whose input is the output of the
 plane.
@@ -125,6 +126,13 @@ theorem preglueEnd_def (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : �
             (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
+
+/-- The pre-glued plane is the pre-glued map of the end lift of the positive plane. -/
+theorem preglueEnd_eq_preglueEndChart (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) :
+    preglueEnd x u v R = preglueEndChart (realChart positive.cylindricalEndLift)
+      (fun z ↦ ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
+        (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
+  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
 
 variable {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.FieldTheory.RatFunc.Map
 
 /-!
 # Specializing the parameter of polynomials over `K(T)`
@@ -63,6 +64,11 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `TauCeti.RationalSpecialization.exists_notMem_forall_eval_denom_coeff_ne_zero_and_natDegree_eq`:
   over an infinite field, a finite family of polynomials has a common such parameter
   outside a prescribed finite set.
+
+* `TauCeti.RationalSpecialization.specialize_map_ratFunc`: specialization commutes with extension
+  of constants in `K(T)`.
+* `TauCeti.RationalSpecialization.specialize_comp`: specialization preserves composition
+  on polynomials with regular coefficients.
 
 ## References
 
@@ -145,6 +151,16 @@ theorem regularEval_algebraMap (t : K) (q : K[X]) :
     regularEval t ⟨algebraMap K[X] (RatFunc K) q, algebraMap_mem_regularSubring t q⟩ =
       q.eval t := by
   simp
+
+/-- The reciprocal of a nonzero polynomial `h` is regular at `t` exactly when `h(t) ≠ 0`. -/
+theorem inv_algebraMap_mem_regularSubring_iff {t : K} {h : K[X]} (hh : h ≠ 0) :
+    (algebraMap K[X] (RatFunc K) h)⁻¹ ∈ regularSubring t ↔ h.eval t ≠ 0 := by
+  -- The denominator of `h⁻¹` is associated to the numerator of `h`, which is `h` itself.
+  have hassoc := RatFunc.associated_denom_inv (x := algebraMap K[X] (RatFunc K) h)
+    (by simpa using hh)
+  rw [RatFunc.num_algebraMap] at hassoc
+  rw [mem_regularSubring_iff, Ne, Ne, ← IsRoot.def, ← IsRoot.def, ← dvd_iff_isRoot,
+    ← dvd_iff_isRoot, hassoc.dvd_iff_dvd_right]
 
 /-- Evaluation at `t` takes every value: the constant `a` has value `a`. -/
 theorem regularEval_surjective (t : K) : Function.Surjective (regularEval t) := fun a ↦
@@ -378,5 +394,34 @@ theorem exists_notMem_forall_eval_denom_coeff_ne_zero_and_natDegree_eq [Infinite
     not_exists] at ht
   refine ⟨t, ht.1, fun p hp ↦ ⟨fun n ↦ (ht.2 p hp).1 n, ?_⟩⟩
   simpa using (ht.2 p hp).2
+
+open scoped _root_.RatFunc
+attribute [local instance] Polynomial.algebra
+
+/-- Specialization commutes with extension of constants, including the convention of
+assigning value zero at a pole. -/
+@[simp]
+theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
+    (t : K) (p : (RatFunc K)[X]) :
+    specialize (algebraMap K L t) (p.map (algebraMap (RatFunc K) (RatFunc L))) =
+      (specialize t p).map (algebraMap K L) := by
+  have hmap : algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L := by
+    refine IsFractionRing.ringHom_ext (A := K[X]) fun q ↦ ?_
+    rw [ratFuncMapRingHom_algebraMap,
+      ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) (RatFunc L),
+      IsScalarTower.algebraMap_apply K[X] L[X] (RatFunc L), Polynomial.algebraMap_def]
+    rfl
+  ext n
+  simp only [coeff_specialize, coeff_map, RatFunc.eval_id_eq_div, map_div₀, hmap,
+    ratFuncMapRingHom_eq_mapRingHom, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom,
+    eval_map_apply]
+
+/-- Specialization preserves `p.comp q` when both polynomials have regular coefficients at `t`. -/
+theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
+    (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
+    specialize t (p.comp q) = (specialize t p).comp (specialize t q) := by
+  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
+  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization

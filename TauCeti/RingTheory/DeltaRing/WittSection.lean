@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Truncated
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 import Mathlib.Tactic.FinCases
 
@@ -75,6 +75,17 @@ theorem ghostComponentOne_comp_wittSection :
   ext x
   simp [TruncatedWittVector.ghostComponentOne_apply, frobenius_apply]
 
+variable {p A} in
+/-- A ring homomorphism of delta rings is a delta map exactly when it intertwines the Witt
+sections, the source section being followed by the coefficient map of length-two Witt vectors. -/
+theorem isDeltaMap_iff_wittSection_comp {B : Type*} [CommRing B] [DeltaRing p B] (f : A →+* B) :
+    IsDeltaMap p f ↔
+      (wittSection p B).comp f = (TruncatedWittVector.map 2 f).comp (wittSection p A) := by
+  refine ⟨fun hf => ?_, fun h => ⟨fun x => ?_⟩⟩
+  · ext x i
+    fin_cases i <;> simp [hf.map_delta]
+  · simpa using congr(($h x).coeff 1).symm
+
 end Section
 
 /-- Over any commutative ring, delta structures are equivalent to ring sections of the zeroth
@@ -118,5 +129,37 @@ theorem delta_equivWittSection_symm
     (s : {s : A →+* TruncatedWittVector p 2 A //
       (TruncatedWittVector.constantCoeff (p := p)).comp s = RingHom.id A}) (x : A) :
     @delta p A _ ((equivWittSection p A).symm s) x = (s.val x).coeff 1 := (rfl)
+
+variable {p A}
+
+/-- The delta structure attached to a ring section `s` of the zeroth coordinate on length-two
+Witt vectors, with `delta x` the first coordinate of `s x`. It is `(equivWittSection p A).symm`
+with the delta operation exposed as a field, so that it unfolds directly. -/
+@[instance_reducible]
+noncomputable def ofWittSection (s : A →+* TruncatedWittVector p 2 A)
+    (hs : (TruncatedWittVector.constantCoeff (p := p)).comp s = RingHom.id A) : DeltaRing p A :=
+  let d := (equivWittSection p A).symm ⟨s, hs⟩
+  have hd (x : A) : d.delta x = (s x).coeff 1 := delta_equivWittSection_symm p A _ x
+  { delta x := (s x).coeff 1
+    delta_zero := by simpa only [hd] using d.delta_zero
+    delta_one := by simpa only [hd] using d.delta_one
+    delta_add x y := by simpa only [hd] using d.delta_add x y
+    delta_mul x y := by simpa only [hd] using d.delta_mul x y }
+
+/-- The delta operation of `ofWittSection s hs` is the first coordinate of `s`. -/
+theorem delta_ofWittSection (s : A →+* TruncatedWittVector p 2 A)
+    (hs : (TruncatedWittVector.constantCoeff (p := p)).comp s = RingHom.id A) (x : A) :
+    (ofWittSection s hs).delta x = (s x).coeff 1 :=
+  (rfl)
+
+/-- The Witt section of `ofWittSection s hs` is `s`. -/
+theorem wittSection_ofWittSection (s : A →+* TruncatedWittVector p 2 A)
+    (hs : (TruncatedWittVector.constantCoeff (p := p)).comp s = RingHom.id A) :
+    @wittSection p A _ _ (ofWittSection s hs) = s := by
+  let := ofWittSection s hs
+  ext x i
+  fin_cases i
+  · simpa [TruncatedWittVector.constantCoeff_apply] using congr($hs x).symm
+  · exact (wittSection_coeff_one p A x).trans (delta_ofWittSection s hs x)
 
 end TauCeti.DeltaRing
