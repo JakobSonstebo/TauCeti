@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 public import TauCeti.Analysis.Sobolev.Wkp.Multiplication
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.SmoothSeries
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 
 /-!
 # Smooth functions are dense in `W^{k,p}(Ω)` (Meyers–Serrin)
@@ -60,6 +61,9 @@ representatives of their partial sums converge almost everywhere on `Ω` to `f -
 * `TauCeti.Wkp.exists_contDiffOn_approximation`: every `u ∈ W^{k,p}(Ω)` is a Sobolev-norm limit of
   elements with representatives smooth on `Ω`.
 * `TauCeti.Wkp.dense_contDiffOn_representatives`: those elements are dense in `W^{k,p}(Ω)`.
+* `TauCeti.Wkp.exists_continuousOn_ae_eq_and_abs_le_of_contDiffOn`: consequently, a pointwise
+  bound on `Ω` by a continuous function of `u`, proved for the representatives smooth on `Ω`,
+  gives every `u ∈ W^{k,p}(Ω)` a representative continuous on `Ω` with the same bound.
 
 ## References
 
@@ -320,5 +324,24 @@ theorem dense_contDiffOn_representatives (hp : p ≠ ⊤) (k : ℕ) :
   intro u
   obtain ⟨v, f, hf, hae, hv⟩ := exists_contDiffOn_approximation hp k u
   exact mem_closure_of_tendsto hv (Eventually.of_forall fun j => ⟨f j, hf j, hae j⟩)
+
+/-- **Continuous representatives from a bound on smooth ones.** Let `p < ∞`, and let
+`N : W^{k,p}(Ω) → ℝ` be continuous with `N 0 = 0`. Suppose that every representative `f` of an
+element `u ∈ W^{k,p}(Ω)` that is smooth on `Ω` satisfies `|f x| ≤ N u` at every `x ∈ Ω`. Then every
+`u ∈ W^{k,p}(Ω)` agrees almost everywhere on `Ω` with a function continuous on `Ω` and bounded by
+`N u` at every point of `Ω`. -/
+theorem exists_continuousOn_ae_eq_and_abs_le_of_contDiffOn (hp : p ≠ ⊤) {k : ℕ}
+    {N : Wkp mu Omega p k → ℝ} (hN : Continuous N) (hN0 : N 0 = 0)
+    (h : ∀ u f, ContDiffOn ℝ ∞ f Omega → (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f →
+      ∀ x ∈ Omega, |f x| ≤ N u)
+    (u : Wkp mu Omega p k) :
+    ∃ f : E → ℝ, ContinuousOn f Omega ∧ (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f ∧
+      ∀ x ∈ Omega, |f x| ≤ N u := by
+  simpa only [valueL_apply, Real.norm_eq_abs, SetLike.mem_coe] using
+    exists_continuousOn_ae_eq_and_norm_le_of_dense (valueL k).continuous hN hN0
+      (P := fun f ↦ ContDiffOn ℝ ∞ f Omega) (fun _ _ hf hg ↦ hf.sub hg)
+      (fun _ hf ↦ hf.continuousOn) (ae_restrict_mem Omega.isOpen.measurableSet)
+      (by simpa only [valueL_apply, Real.norm_eq_abs, SetLike.mem_coe] using h)
+      (by simpa only [valueL_apply] using dense_contDiffOn_representatives hp k) u
 
 end TauCeti.Wkp

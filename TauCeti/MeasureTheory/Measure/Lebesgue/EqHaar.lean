@@ -277,6 +277,18 @@ theorem addHaar_closure_le_mul_ediam_pow (μ : Measure E) [μ.IsAddHaarMeasure] 
       rw [addHaar_closedBall μ x Metric.diam_nonneg, mul_comm,
         ENNReal.ofReal_pow Metric.diam_nonneg, Metric.diam, ENNReal.ofReal_toReal hs]
 
+/-- A bounded set of diameter `d` in an `n`-dimensional real normed space has additive Haar measure
+at most `μ (ball 0 1) * d ^ n`. -/
+theorem addHaar_real_le_mul_diam_pow (μ : Measure E) [μ.IsAddHaarMeasure] {s : Set E}
+    (hs : Bornology.IsBounded s) :
+    μ.real s ≤ μ.real (Metric.ball 0 1) * Metric.diam s ^ Module.finrank ℝ E := by
+  have hfin : μ (Metric.ball 0 1) * Metric.ediam s ^ Module.finrank ℝ E ≠ ∞ :=
+    ENNReal.mul_ne_top measure_ball_lt_top.ne
+      (ENNReal.pow_ne_top (Metric.isBounded_iff_ediam_ne_top.1 hs))
+  simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_pow, Metric.diam] using
+    ENNReal.toReal_mono hfin
+      ((measure_mono subset_closure).trans (addHaar_closure_le_mul_ediam_pow μ s))
+
 end Diameter
 
 section BallAtTop
